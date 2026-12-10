@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Petualangan Dunia Bilangan</title>
+<meta name="claude:search" content="Game edukasi petualangan bergaya RPG untuk Matematika SMA Kelas XII. Pemain berjalan di peta dunia, mengalahkan monster dan boss dengan menjawab soal barisan dan deret, bunga tunggal dan majemuk, anuitas, kaidah pencacahan, dan peluang. Soal diacak otomatis, ada nyawa, XP, lencana, dan sertifikat. Mirip game kuis petualangan edukasi.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef2ff;--fg:#1b1f3b;--card:#fff;--ac:#6d28d9;--ok:#16a34a;--bad:#dc2626;--mut:#5b6190;--ln:#c7cdf5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1030;--fg:#eef0ff;--card:#1b1e4a;--ac:#a78bfa;--mut:#a5a9d6;--ln:#3b3f85}}
+:root[data-theme="dark"]{--bg:#0e1030;--fg:#eef0ff;--card:#1b1e4a;--ac:#a78bfa;--mut:#a5a9d6;--ln:#3b3f85}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+#app{max-width:680px;margin:0 auto;padding:8px}
+#hud{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:700;font-size:14px;padding:4px 6px}
+#hud button{background:none;border:0;font-size:18px;cursor:pointer}
+canvas{width:100%;height:auto;display:block;border-radius:14px;touch-action:none}
+#msg{min-height:22px;text-align:center;font-size:14px;color:var(--bad);font-weight:600}
+#pad{display:grid;grid-template-columns:repeat(3,58px);gap:6px;justify-content:center;margin:6px auto}
+#pad button{height:52px;border-radius:12px;border:2px solid var(--ac);background:var(--card);color:var(--fg);font-size:20px;touch-action:none;user-select:none}
+[data-k=arrowup]{grid-area:1/2}[data-k=arrowleft]{grid-area:2/1}[data-k=arrowdown]{grid-area:2/2}[data-k=arrowright]{grid-area:2/3}
+.card{background:var(--card);border:2px solid var(--ln);border-radius:16px;padding:16px;margin-top:6px}
+h1{font-size:22px;margin:4px 0;text-align:center}h2{font-size:19px;margin:6px 0;text-align:center}
+.en{font-size:60px;text-align:center;line-height:1.1}.mut{color:var(--mut);text-align:center;font-size:14px}
+.q{font-size:17px;font-weight:600;margin:10px 0}
+.op{display:block;width:100%;text-align:left;margin:7px 0;padding:11px 13px;border-radius:12px;border:2px solid var(--ln);background:var(--bg);color:var(--fg);font-size:16px;cursor:pointer}
+.op:hover{border-color:var(--ac)}.op.ok{border-color:var(--ok);background:rgba(22,163,74,.18)}.op.bad{border-color:var(--bad);background:rgba(220,38,38,.18)}
+.btn,.btn2{padding:11px 18px;border-radius:12px;border:2px solid var(--ac);font-size:16px;font-weight:700;cursor:pointer;margin:6px 4px 0 0}
+.btn{background:var(--ac);color:#fff}.btn2{background:none;color:var(--fg)}
+.box{background:var(--bg);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:16px}
+#nm{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:2px solid var(--ln);background:var(--bg);color:var(--fg);font-size:16px}
+.hb{font-size:30px;padding:6px 10px;border-radius:12px;border:2px solid var(--ln);background:var(--bg);cursor:pointer;margin-right:6px}.hb.sel{border-color:var(--ac)}
+.cert{border:4px double #d4a017;border-radius:12px;padding:12px;text-align:center}
+details{margin:8px 0;font-size:14px}
+</style></head><body>
+<div id="app"><div id="hud"></div>
+<div id="mapw"><canvas id="cv" width="640" height="400"></canvas><div id="msg"></div>
+<div id="pad"><button data-k="arrowup">▲</button><button data-k="arrowleft">◀</button><button data-k="arrowdown">▼</button><button data-k="arrowright">▶</button></div>
+<p class="mut">WASD / panah untuk berjalan · masuk ke lingkaran wilayah</p></div>
+<div id="ui" class="card"></div></div>
+<script>
+const $=s=>document.querySelector(s),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const gcd=(a,b)=>b?gcd(b,a%b):a,fr=(n,d)=>{const g=gcd(n,d);n/=g;d/=g;return d==1?''+n:n+'/'+d};
+const nf=x=>Number.isInteger(x)?x.toLocaleString('id-ID'):(+x.toFixed(2)).toLocaleString('id-ID');
+const m=x=>'Rp'+nf(Math.round(x)),fa=n=>n<2?1:n*fa(n-1),P=(n,r)=>fa(n)/fa(n-r),C=(n,r)=>fa(n)/fa(r)/fa(n-r);
+const u=n=>`U<sub>${n}</sub>`,esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function mk(q,c,ws,e,f=nf){const C0=f(c);let w=[...new Set(ws.map(f))].filter(x=>x!==C0);
+ for(let k=1;w.length<4;k++)w.push(f(typeof c=='number'?c+k*(1+Math.round(c/20)):c+'?'+k));
+ const o=[C0,...w.slice(0,4)].sort(()=>Math.random()-.5);return{q,o,a:o.indexOf(C0),e}}
+const W=[['🌲','Hutan Barisan & Deret Aritmetika','🐺','🐗','Aritmetika'],['🏜️','Gurun Barisan & Deret Geometri','🦂','🐍','Geometri'],['🏦','Kota Bunga Tunggal & Majemuk','🦇','🐲','Bunga'],['🌋','Gunung Anuitas','👹','🔥','Anuitas'],['🏰','Kastil Pencacahan','🧟','🧛','Pencacahan'],['🔮','Lembah Peluang','👻','🤖','Peluang'],['👑','Arena Raja Bilangan','','','Raja']];
+const M=['<b>Barisan aritmetika</b> (beda tetap b):<br>U<sub>n</sub> = a + (n−1)b<br>S<sub>n</sub> = n/2 · (2a + (n−1)b)',
+'<b>Barisan geometri</b> (rasio tetap r):<br>U<sub>n</sub> = a·r<sup>n−1</sup><br>S<sub>n</sub> = a(r<sup>n</sup>−1)/(r−1), untuk r &gt; 1<br>Tak hingga (|r| &lt; 1): S<sub>∞</sub> = a/(1−r)',
+'<b>Bunga tunggal</b>: M·(1 + i·t)<br><b>Bunga majemuk</b>: M·(1 + i)<sup>n</sup><br>Bunga yang diperoleh = nilai akhir − modal M',
+'<b>Anuitas</b> A = angsuran + bunga (tetap tiap periode)<br>Bunga periode = sisa pinjaman × i<br>Angsuran berikutnya = angsuran sebelumnya × (1 + i)',
+'<b>Aturan pengisian tempat</b>: n₁ × n₂ × …<br><b>Permutasi</b> (urutan penting): P(n,r) = n!/(n−r)!<br><b>Kombinasi</b> (urutan tak penting): C(n,r) = n!/(r!(n−r)!)',
+'P(A) = n(A)/n(S) · Frekuensi harapan = P(A) × N<br>Saling lepas: P(A∪B) = P(A) + P(B)<br>Saling bebas: P(A∩B) = P(A)·P(B)<br>Bersyarat: P(A|B) = P(A∩B)/P(B)'];
+const G=[[
+()=>{const a=R(2,9),b=R(2,6),n=R(8,15),v=a+(n-1)*b;return mk(`Suatu barisan aritmetika memiliki suku pertama ${a} dan beda ${b}. Suku ke-${n} adalah …`,v,[a+n*b,a+(n-2)*b,a*n+b,(a+b)*n,v+b],`${u('n')} = a + (n−1)b = ${a} + ${n-1}×${b} = ${v}`)},
+()=>{const a=R(2,7),b=R(2,5),n=2*R(3,6),s=n/2*(2*a+(n-1)*b);return mk(`Jumlah ${n} suku pertama deret aritmetika dengan a = ${a} dan b = ${b} adalah …`,s,[n*(2*a+(n-1)*b),n/2*(a+(n-1)*b),n/2*(2*a+n*b),n/2*(a+n*b),s+b],`S<sub>n</sub> = n/2·(2a + (n−1)b) = ${n/2}×(${2*a}+${(n-1)*b}) = ${s}`)},
+()=>{const a=R(2,8),b=R(2,5),x=a+2*b,y=a+6*b,v=a+11*b;return mk(`Pada barisan aritmetika, ${u(3)} = ${x} dan ${u(7)} = ${y}. Suku ke-12 adalah …`,v,[v+b,v-b,v+2*b,v-2*b,y+6*b],`b = (${y}−${x})/(7−3) = ${b}; a = ${x}−2×${b} = ${a}; ${u(12)} = a + 11b = ${v}`)}],[
+()=>{const a=R(1,4),r=R(2,3),n=R(5,7),v=a*r**(n-1);return mk(`Barisan geometri memiliki suku pertama ${a} dan rasio ${r}. Suku ke-${n} adalah …`,v,[a*r**n,a*r*(n-1),(a*r)**(n-1),a+(n-1)*r,a*r**(n-2)],`${u('n')} = a·r<sup>n−1</sup> = ${a}×${r}<sup>${n-1}</sup> = ${v}`)},
+()=>{const a=R(1,3),r=R(2,3),n=R(5,6),s=a*(r**n-1)/(r-1);return mk(`Jumlah ${n} suku pertama deret geometri dengan a = ${a} dan r = ${r} adalah …`,s,[a*(r**n-1),a*(r**(n-1)-1)/(r-1),a*r**n,a*(r**n+1)/(r+1),s+a],`S<sub>n</sub> = a(r<sup>n</sup>−1)/(r−1) = ${a}×(${r**n}−1)/${r-1} = ${s}`)},
+()=>{const[p,q]=[[1,2],[1,3],[2,3],[1,4],[3,4]][R(0,4)],k=R(2,6),a=(q-p)*k,s=q*k;return mk(`Deret geometri tak hingga memiliki suku pertama ${a} dan rasio ${p}/${q}. Jumlah tak hingganya adalah …`,s,[a*q/(q+p),a*(q-p)/q,a*q/p,a*(q+p)/q,s+k],`S<sub>∞</sub> = a/(1−r) = ${a}/(1−${p}/${q}) = ${a}/${(q-p)}/${q} → ${s}`)}],[
+()=>{const M0=R(2,10)*1e6,i=R(2,8),t=R(2,5),v=M0*(1+i*t/100);return mk(`Rina menabung ${m(M0)} dengan bunga tunggal ${i}% per tahun. Setelah ${t} tahun, jumlah tabungan Rina adalah …`,v,[M0*i*t/100,M0*(1+i/100)**t,M0*(1+i/100),M0*(1+i*(t+1)/100),M0*(1+i*t)/10],`Bunga = M·i·t = ${m(M0)}×${i}%×${t} = ${m(M0*i*t/100)}; total = ${m(v)}`,m)},
+()=>{const M0=R(1,5)*1e6,i=R(2,10),n=R(2,4),v=M0*(1+i/100)**n;return mk(`Modal ${m(M0)} diinvestasikan dengan bunga majemuk ${i}% per tahun. Nilai investasi setelah ${n} tahun adalah …`,v,[M0*(1+i*n/100),M0*(1+i/100)**(n-1),M0*(1+i/100)**(n+1),M0*(1+i/100)*n,M0*i/100*n],`M(1+i)<sup>n</sup> = ${m(M0)}×(1+${i/100})<sup>${n}</sup> = ${m(v)}`,m)},
+()=>{const M0=R(1,4)*1e6,i=R(5,10),n=R(2,3),mj=M0*((1+i/100)**n-1),tg=M0*i*n/100,d=mj-tg;return mk(`Modal ${m(M0)} dibungakan ${i}% per tahun selama ${n} tahun. Selisih bunga majemuk dan bunga tunggal adalah …`,d,[mj,tg,2*d,M0*(1+i/100)**n,d+M0*i/100],`Bunga majemuk = ${m(mj)}; bunga tunggal = ${m(tg)}; selisih = ${m(d)}`,m)}],[
+()=>{const M0=R(2,10)*1e6,i=R(2,5),b=M0*i/100,a1=R(2,8)*1e5,A=b+a1;return mk(`Pinjaman ${m(M0)} dilunasi dengan anuitas ${m(A)} per bulan, bunga ${i}% per bulan. Angsuran pertama adalah …`,a1,[A+b,b,A,M0-A,A-2*b],`Bunga bulan ke-1 = ${i}%×${m(M0)} = ${m(b)}; angsuran = anuitas − bunga = ${m(A)} − ${m(b)} = ${m(a1)}`,m)},
+()=>{const M0=R(2,10)*1e6,i=R(2,5),b=M0*i/100,a1=R(2,8)*1e5,A=b+a1;return mk(`Pinjaman ${m(M0)} dilunasi dengan anuitas ${m(A)} per bulan, bunga ${i}% per bulan. Sisa pinjaman setelah angsuran pertama adalah …`,M0-a1,[M0-A,M0+b,M0-b,M0-a1-b,M0],`Bunga = ${m(b)}; angsuran 1 = ${m(a1)}; sisa = ${m(M0)} − ${m(a1)} = ${m(M0-a1)}`,m)},
+()=>{const M0=R(2,10)*1e6,i=R(2,5),b=M0*i/100,a1=R(2,8)*1e5,A=b+a1,v=a1*(1+i/100);return mk(`Pinjaman ${m(M0)} dilunasi dengan anuitas ${m(A)} per bulan, bunga ${i}% per bulan. Angsuran kedua adalah …`,v,[a1,a1*(1+i/100)**2,a1+b,A*(1+i/100),a1*(1+i/100)+b],`Angsuran 1 = ${m(a1)}; angsuran 2 = a₁(1+i) = ${m(a1)}×${1+i/100} = ${m(v)}`,m)}],[
+()=>{const x=R(3,6),y=R(2,5),z=R(2,4),v=x*y*z;return mk(`Seorang siswa memiliki ${x} kemeja, ${y} celana, dan ${z} pasang sepatu. Banyak cara berpakaian yang berbeda adalah …`,v,[x+y+z,x*y+z,x*y,x*z+y,v+x],`Aturan perkalian: ${x}×${y}×${z} = ${v}`)},
+()=>{const n=R(5,8),r=R(2,3),v=P(n,r);return mk(`Dari ${n} siswa akan dipilih ${r==2?'ketua dan wakil':'ketua, wakil, dan sekretaris'}. Banyak susunan pengurus yang mungkin adalah …`,v,[C(n,r),n**r,fa(n),v+n,n*r],`Urutan penting → permutasi: P(${n},${r}) = ${n}!/${n-r}! = ${v}`)},
+()=>{const a=R(4,6),b=R(4,6),v=a*C(b,2);return mk(`Panitia 3 orang dipilih dari ${a} putra dan ${b} putri, terdiri atas 1 putra dan 2 putri. Banyak cara memilih adalah …`,v,[C(a+b,3),a*b,a+C(b,2),a*P(b,2),C(a,2)*b+1],`C(${a},1) × C(${b},2) = ${a} × ${C(b,2)} = ${v}`)}],[
+()=>{const[nm,c]=[['genap',3],['prima',3],['lebih dari 4',2],['kelipatan 3',2]][R(0,3)],N=6*R(5,20),v=N*c/6;return mk(`Sebuah dadu dilempar ${N} kali. Frekuensi harapan muncul mata dadu ${nm} adalah …`,v,[N*c,N/c,N*(6-c)/6,N/6,N*(c+1)/6],`P = ${c}/6; F<sub>h</sub> = P × N = ${c}/6 × ${N} = ${v}`)},
+()=>{const a=R(2,6),k=R(2,6),h=R(2,6),n=a+k+h,v=fr(a+k,n);return mk(`Kotak berisi ${a} bola merah, ${k} biru, dan ${h} hijau. Satu bola diambil acak. Peluang terambil merah atau biru adalah …`,v,[fr(a*k,n*n),fr(a,n),fr(h,n),fr(a*k,n*(n-1)),fr(a+k,n+1)],`Saling lepas: P(M∪B) = ${a}/${n} + ${k}/${n} = ${v}`,String)},
+()=>{const r=R(3,6),b=R(2,5),n=r+b,v=fr(r*(r-1),n*(n-1));return mk(`Dalam kotak ada ${r} bola merah dan ${b} bola putih. Dua bola diambil satu per satu tanpa pengembalian. Peluang keduanya merah adalah …`,v,[fr(r*r,n*n),fr(r,n),fr(r*(r-1),n*n),fr(2*r,n*(n-1)),fr(r*(r+1),n*(n+1))],`P = ${r}/${n} × ${r-1}/${n-1} = ${v}`,String)}]];
+const N=[[70,330],[190,255],[320,330],[450,255],[560,160],[430,75],[220,70]];
+let S={name:'',hero:'🧙',xp:0,done:0,ok:0,wr:0,fin:0},mode='title',cur,key={},px=40,py=375,inside=-1,snd=1,reg=null,raf,ac;
+try{Object.assign(S,JSON.parse(localStorage.getItem('pdb')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('pdb',JSON.stringify(S))}catch(e){}};
+function beep(f,d=.12){if(!snd)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function hud(){$('#hud').innerHTML=`<span>${S.hero} ${esc(S.name||'Pahlawan')}</span><span>⭐ ${S.xp} XP</span><span>🏅 ${S.done}/6</span><button onclick="snd=!snd;hud()">${snd?'🔊':'🔇'}</button>`}
+function show(h,md='ui'){mode=md;$('#mapw').style.display='none';$('#ui').style.display='block';$('#ui').innerHTML=h;scrollTo(0,0)}
+function title(){const nm=$('#nm')?$('#nm').value:S.name;show(`<div class="en">🧮⚔️</div><h1>PETUALANGAN DUNIA BILANGAN</h1><p class="mut">Matematika SMA Kelas XII<br>Barisan &amp; Deret · Investasi &amp; Pinjaman · Pencacahan · Peluang</p><p><b>Nama pemain</b></p><input id="nm" maxlength="20" placeholder="Nama kamu"><p><b>Pilih pahlawan</b></p><div>${['🧙','🥷','🦸','🧑‍🚀'].map(h=>`<button class="hb ${h==S.hero?'sel':''}" onclick="hero(this,'${h}')">${h}</button>`).join('')}</div><button class="btn" onclick="start()">▶ ${S.xp||S.done?'Lanjutkan':'Mulai Petualangan'}</button><button class="btn2" onclick="rs(this)">Reset</button><details><summary>📜 Petunjuk permainan</summary>Jelajahi 6 wilayah secara berurutan. Di tiap wilayah: baca materi (+20 XP), kalahkan 2 monster (50 XP) dan 1 boss (200 XP). Kamu punya 3 nyawa per wilayah; salah menjawab mengurangi 1 nyawa dan soal diganti dengan angka baru. Setelah 6 lencana terkumpul, hadapi Raja Bilangan (6 soal gabungan) untuk mendapat sertifikat. Jawab dengan klik atau tombol 1–5.</details>`);$('#nm').value=nm;hud()}
+function hero(el,h){S.hero=h;document.querySelectorAll('.hb').forEach(b=>b.classList.toggle('sel',b===el));hud()}
+function rs(b){if(b.dataset.s){S={name:S.name,hero:S.hero,xp:0,done:0,ok:0,wr:0,fin:0};save();title()}else{b.dataset.s=1;b.textContent='Yakin? Klik lagi'}}
+function start(){S.name=$('#nm').value.trim().slice(0,20)||'Pahlawan';save();reg=null;const n=N[Math.min(S.done,6)];px=S.done||S.xp?n[0]:40;py=S.done||S.xp?Math.min(385,n[1]+46):375;gm()}
+function gm(){if(reg){px=N[reg.i][0];py=Math.min(385,N[reg.i][1]+46)}inside=-1;mode='map';$('#ui').style.display='none';$('#mapw').style.display='block';$('#msg').textContent='';hud();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function enter(i){const open=i<6?i<=S.done:S.done>=6;if(!open){$('#msg').textContent='🔒 Terkunci — selesaikan wilayah sebelumnya dulu.';return}$('#msg').textContent='';sr(i)}
+function sr(i){reg={i,step:0,lives:3,rx:0,p:i<6?i<S.done:!!S.fin};if(i==6){reg.step=1;return enc()}const w=W[i];show(`<div class="en">${w[0]}</div><h2>Wilayah ${i+1}: ${w[1]}</h2><div class="box">${M[i]}</div>${reg.p?'<p class="mut">Mode latihan: XP tidak bertambah.</p>':''}<button class="btn" onclick="mat()">⚔️ Siap bertarung! (+20 XP)</button><button class="btn2" onclick="gm()">← Peta</button>`)}
+function mat(){gain(reg.p?0:20);reg.step=1;enc()}
+function gain(n){S.xp+=n;reg.rx+=n;hud()}
+function enc(){const i=reg.i;let q,t,em,xp;
+ if(i==6){q=G[R(0,5)][R(1,2)]();t='Raja Bilangan · soal '+reg.step+'/6';em=reg.step==6?'👑':'🤴';xp=100}
+ else{const l=reg.step-1;q=G[i][l]();t=l<2?'Monster '+(l+1)+'/2':'BOSS';em=l<2?W[i][2]:W[i][3];xp=l<2?50:200}
+ cur=q;q.xp=xp;show(`<div class="en">${em}</div><div class="mut">${t} · ${'❤️'.repeat(reg.lives)}${'🖤'.repeat(3-reg.lives)}${reg.p?' · latihan':''}</div><p class="q">${q.q}</p>${q.o.map((x,j)=>`<button class="op" onclick="pick(${j})"><b>${'ABCDE'[j]}.</b> ${x}</button>`).join('')}<div id="fb"></div>`,'q')}
+function pick(j){if(mode!='q'||cur.d)return;cur.d=1;const o=document.querySelectorAll('.op');o[cur.a].classList.add('ok');const r=j==cur.a;cur.r=r;
+ if(r){S.ok++;const x=reg.p?0:cur.xp;gain(x);beep(880);fb(`✅ Benar! +${x} XP`,'Lanjut ▶')}
+ else{o[j].classList.add('bad');S.wr++;reg.lives--;beep(180,.3);fb(`❌ Belum tepat. Jawaban benar: ${'ABCDE'[cur.a]}.`,reg.lives>0?'Coba soal baru ▶':'Lanjut ▶')}}
+function fb(t,b){$('#fb').innerHTML=`<p><b>${t}</b><br>${cur.e}</p><button class="btn" onclick="nx()">${b}</button>`;save()}
+function nx(){if(cur.r){reg.step++;if(reg.i==6?reg.step>6:reg.step>3)return reg.i==6?cert():clr();enc()}
+ else if(reg.lives>0)enc();
+ else{S.xp=Math.max(0,S.xp-reg.rx);save();hud();show(`<div class="en">💀</div><h2>GAME OVER</h2><p class="mut">Nyawa habis. XP wilayah ini dikembalikan. Pelajari materinya lagi, lalu coba lagi!</p><button class="btn" onclick="sr(${reg.i})">🔁 Ulangi wilayah</button><button class="btn2" onclick="gm()">🗺️ Peta</button>`)}}
+function clr(){const i=reg.i;if(i==S.done)S.done++;save();hud();show(`<div class="en">🏅</div><h2>Wilayah selesai!</h2><p class="mut">Lencana “${W[i][1]}” didapat. ${i<5?'Gerbang menuju wilayah berikutnya terbuka 🚪':'Arena Raja Bilangan 👑 terbuka di peta!'}</p><button class="btn" onclick="gm()">🗺️ Kembali ke peta</button>`)}
+function cert(){S.fin=1;save();const t=S.ok+S.wr,a=t?Math.round(S.ok/t*100):0,p=a>=90?'Mahir':a>=70?'Cakap':'Berkembang';
+ show(`<div class="cert"><div class="en">🎓</div><h2>SERTIFIKAT PENCAPAIAN</h2><p>diberikan kepada</p><h1>${esc(S.name)}</h1><p>yang telah menaklukkan <b>Petualangan Dunia Bilangan</b><br>Matematika Kelas XII: Barisan &amp; Deret, Investasi &amp; Pinjaman, Pencacahan, dan Peluang</p><p>⭐ ${S.xp} XP · Akurasi ${a}%</p><h2>Predikat: ${p}</h2></div><p class="mut">Tip: ambil tangkapan layar untuk menyimpan sertifikat.</p><button class="btn" onclick="gm()">🗺️ Peta</button><button class="btn2" onclick="title()">🏠 Menu</button>`)}
+const cv=$('#cv'),g=cv.getContext('2d');
+function loop(){if(mode!='map')return;
+ const dx=(key.arrowright||key.d?1:0)-(key.arrowleft||key.a?1:0),dy=(key.arrowdown||key.s?1:0)-(key.arrowup||key.w?1:0);
+ if(dx||dy){const h=Math.hypot(dx,dy);px=Math.max(16,Math.min(624,px+dx/h*3));py=Math.max(16,Math.min(384,py+dy/h*3))}
+ N.forEach((n,i)=>{if(Math.hypot(px-n[0],py-n[1])<30){if(inside!=i){inside=i;enter(i)}}else if(inside==i){inside=-1;$('#msg').textContent=''}});
+ draw();raf=requestAnimationFrame(loop)}
+function draw(){const gr=g.createLinearGradient(0,0,0,400);gr.addColorStop(0,'#1e3a5f');gr.addColorStop(1,'#14532d');g.fillStyle=gr;g.fillRect(0,0,640,400);
+ g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=6;g.setLineDash([4,12]);g.beginPath();N.forEach((n,i)=>i?g.lineTo(n[0],n[1]):g.moveTo(n[0],n[1]));g.stroke();g.setLineDash([]);
+ g.textAlign='center';g.textBaseline='middle';
+ N.forEach((n,i)=>{const open=i<6?i<=S.done:S.done>=6,dn=i<6?i<S.done:S.fin;
+  g.fillStyle=dn?'#16a34a':open?'#7c3aed':'#475569';g.beginPath();g.arc(n[0],n[1],26,0,7);g.fill();
+  g.font='26px serif';g.fillText(open?W[i][0]:'🔒',n[0],n[1]+2);
+  g.font='bold 13px sans-serif';g.fillStyle='#fff';g.fillText((i<6?(i+1)+'. ':'')+W[i][4],n[0],n[1]+40)});
+ g.font='30px serif';g.fillText(S.hero,px,py)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(mode=='map'||mode=='q'){key[k]=1}if(mode=='q'&&/^[1-5]$/.test(k))pick(+k-1);if(mode=='map'&&k.startsWith('arrow'))e.preventDefault()});
+addEventListener('keyup',e=>key[e.key.toLowerCase()]=0);addEventListener('blur',()=>key={});
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();key[k]=1};['onpointerup','onpointerleave','onpointercancel'].forEach(ev=>b[ev]=()=>key[k]=0)});
+$('#mapw').style.display='none';title();
+</script></body></html>
