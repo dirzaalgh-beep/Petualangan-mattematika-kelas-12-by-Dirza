@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10152c">
+  <title>Math Adventure: The Ultimate Math Quest</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="topbar">
+    <a class="brand" href="#" data-page="home">⚔️ MATH <span>ADVENTURE</span></a>
+    <div class="top-stats"><span>⭐ <b id="score">0</b></span><span>🪙 <b id="coins">0</b></span><span>🏆 <b id="stars">0</b></span></div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <nav id="nav">
+        <button class="active" data-page="home">🏠 Beranda</button>
+        <button data-page="map">🗺️ Peta Dunia</button>
+        <button data-page="materials">📚 Materi</button>
+        <button data-page="simulation">🧪 Simulasi</button>
+        <button data-page="leaderboard">🏆 Peringkat</button>
+        <button data-page="achievements">🎖️ Achievement</button>
+        <button data-page="profile">👤 Profil</button>
+      </nav>
+      <section class="mini-card"><small>PROGRES PETUALANGAN</small><h2 id="progressText">0%</h2><div class="progress"><i id="progressBar"></i></div><small id="playerLabel">Petualang baru</small></section>
+      <button id="soundToggle" class="btn secondary full">🔊 Suara: OFF</button>
+    </aside>
+    <main id="content" class="content" aria-live="polite"></main>
+  </div>
+  <footer>Belajar Matematika, Taklukkan Tantangan, Jadilah Juara!</footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
